@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -76,6 +78,20 @@ import kotlinx.coroutines.launch
 
 const val APP_TITLE = "Color Flood"
 
+private val GAP = 12.dp
+private val MAX_BOARD = 520.dp
+private val MIN_BOARD = 220.dp
+private val PALETTE_GAP = 10.dp
+private val MIN_SWATCH_HEIGHT = 56.dp
+private val MAX_SWATCH_HEIGHT = 120.dp
+private val PALETTE_MIN_HEIGHT = MIN_SWATCH_HEIGHT * 2 + PALETTE_GAP
+private val STATS_HEIGHT = 56.dp
+private val MESSAGE_HEIGHT = 28.dp
+private val BUTTON_HEIGHT = 52.dp
+
+/** Everything on the game screen except the board, including the gaps between items. */
+private val RESERVED_HEIGHT = STATS_HEIGHT + PALETTE_MIN_HEIGHT + MESSAGE_HEIGHT + BUTTON_HEIGHT + GAP * 4
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FloodItScreen(vm: FloodItViewModel = viewModel()) {
@@ -118,47 +134,71 @@ fun FloodItScreen(vm: FloodItViewModel = viewModel()) {
                 )
             },
         ) { padding ->
-            Column(
-                modifier = Modifier
+            // Fill the screen: the board takes the full width, the color buttons grow into
+            // whatever height is left, and the action buttons sit at the bottom. On very short
+            // screens (landscape, split screen) the content scrolls instead.
+            BoxWithConstraints(
+                Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Stat("Moves", "${game.moves} / ${game.limit}")
-                    Stat("Filled", "${vm.filledPercent}%")
-                    Stat("Board", "${game.size}×${game.size}")
-                }
-
-                BoardCanvas(game, vm.filledPercent)
-
-                Palette(game) { color ->
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    vm.choose(color)
-                    if (vm.game.status != Status.PLAYING) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                val boardSide = minOf(maxWidth, maxHeight - RESERVED_HEIGHT, MAX_BOARD).coerceAtLeast(MIN_BOARD)
+                val fits = maxHeight >= boardSide + RESERVED_HEIGHT
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(GAP),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                        Stat("Moves", "${game.moves} / ${game.limit}")
+                        Stat("Filled", "${vm.filledPercent}%")
+                        Stat("Board", "${game.size}×${game.size}")
                     }
-                }
 
-                val msgColor = when (vm.message.kind) {
-                    MessageKind.WIN -> colors.good
-                    MessageKind.LOSE -> colors.bad
-                    else -> MaterialTheme.colorScheme.onBackground
-                }
-                Text(
-                    vm.message.text,
-                    color = msgColor,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.height(48.dp).fillMaxWidth(),
-                )
+                    BoardCanvas(game, vm.filledPercent, boardSide)
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = vm::retry) { Text("Retry board") }
-                    Button(onClick = { vm.newGame() }) { Text("New board") }
+                    Palette(
+                        game = game,
+                        modifier = Modifier
+                            .widthIn(max = MAX_BOARD)
+                            .fillMaxWidth()
+                            .then(if (fits) Modifier.weight(1f) else Modifier.height(PALETTE_MIN_HEIGHT)),
+                    ) { color ->
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        vm.choose(color)
+                        if (vm.game.status != Status.PLAYING) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                    }
+
+                    val msgColor = when (vm.message.kind) {
+                        MessageKind.WIN -> colors.good
+                        MessageKind.LOSE -> colors.bad
+                        else -> MaterialTheme.colorScheme.onBackground
+                    }
+                    Text(
+                        vm.message.text,
+                        color = msgColor,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.height(MESSAGE_HEIGHT).fillMaxWidth(),
+                    )
+
+                    Row(
+                        Modifier.widthIn(max = MAX_BOARD).fillMaxWidth().height(BUTTON_HEIGHT),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedButton(onClick = vm::retry, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            Text("Retry board")
+                        }
+                        Button(onClick = { vm.newGame() }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            Text("New board")
+                        }
+                    }
                 }
             }
         }
@@ -196,10 +236,9 @@ private fun Stat(label: String, value: String) {
 
 /** The board is drawn on one Canvas, so 18x18 (324 cells) stays cheap. */
 @Composable
-private fun BoardCanvas(game: Game, filledPercent: Int) {
+private fun BoardCanvas(game: Game, filledPercent: Int, side: Dp) {
     val palette = LocalColorTheme.current.colors
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val side = minOf(maxWidth, 480.dp)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Canvas(
             Modifier
                 .size(side)
@@ -222,36 +261,40 @@ private fun BoardCanvas(game: Game, filledPercent: Int) {
     }
 }
 
+/** Six large color buttons in a 3 × 2 grid that fills [modifier]'s space (rows capped in height). */
 @Composable
-private fun Palette(game: Game, onPick: (Int) -> Unit) {
+private fun Palette(game: Game, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     val theme = LocalColorTheme.current
     val enabled = game.status == Status.PLAYING
     val outline = MaterialTheme.colorScheme.onBackground
-    Row(
-        Modifier.fillMaxWidth().widthIn(max = 480.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier,
+        verticalArrangement = Arrangement.spacedBy(PALETTE_GAP, Alignment.CenterVertically),
     ) {
-        theme.colors.forEachIndexed { i, color ->
-            val current = i == game.cells[0]
-            Box(
-                Modifier
-                    .weight(1f)
-                    .aspectRatio(1f)
-                    .alpha(if (enabled) 1f else 0.35f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(color)
-                    .then(
-                        if (current) {
-                            Modifier.border(BorderStroke(3.dp, outline), RoundedCornerShape(14.dp))
-                        } else {
-                            Modifier
-                        },
+        for (row in 0 until 2) {
+            Row(
+                Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = MAX_SWATCH_HEIGHT).fillMaxHeight(),
+                horizontalArrangement = Arrangement.spacedBy(PALETTE_GAP),
+            ) {
+                for (i in row * 3 until row * 3 + 3) {
+                    val color = theme.colors[i]
+                    val current = i == game.cells[0]
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .alpha(if (enabled) 1f else 0.35f)
+                            .clip(shape)
+                            .background(color)
+                            .then(if (current) Modifier.border(BorderStroke(4.dp, outline), shape) else Modifier)
+                            .clickable(enabled = enabled, role = Role.Button) { onPick(i) }
+                            .semantics {
+                                contentDescription = theme.colorNames[i] + if (current) ", current color" else ""
+                            },
                     )
-                    .clickable(enabled = enabled, role = Role.Button) { onPick(i) }
-                    .semantics {
-                        contentDescription = theme.colorNames[i] + if (current) ", current color" else ""
-                    },
-            )
+                }
+            }
         }
     }
 }

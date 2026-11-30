@@ -100,6 +100,27 @@ class FloodItScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w406dp-h762dp-night-xxhdpi")
+    fun colorButtonsFillTheScreenOnATypicalPhone() {
+        val vm = launch()
+        vm.selectAppearance(Appearance.DARK)
+        vm.selectColorTheme(COLOR_THEMES.first { it.id == "ocean" })
+        vm.newGame(Size.LARGE)
+        val names = vm.colorTheme.colorNames
+        compose.onNodeWithContentDescription(names.first { it != currentColor(names) }).performClick()
+        compose.onNodeWithText("New board").assertExists()
+        snapshot("phone-406x762-dark")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h520dp-xxhdpi")
+    fun shortScreenScrollsInsteadOfSquashing() {
+        launch()
+        compose.onNodeWithText("New board").performScrollTo().assertExists()
+        snapshot("short-screen")
+    }
+
+    @Test
     fun howToPlayOpensFromTheMenu() {
         launch()
         compose.onNodeWithContentDescription("Open menu").performClick()
