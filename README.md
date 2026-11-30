@@ -1,9 +1,13 @@
-# Flood It
+# Color Flood
 
-A flood fill colour puzzle, as a web game and a native Android app. Starting
-from the top-left corner, pick colours to grow your flood until it covers the
-whole board. Every board's move limit comes from a greedy solver, so it can
-always be won within the limit.
+A flood fill color puzzle, as a web game and a native Android app with the
+same look and settings. Starting from the top-left corner, pick colors to grow
+your flood until it covers the whole board. Every board's move limit comes from
+a greedy solver, so it can always be won within the limit.
+
+Both versions have a ☰ menu with six color themes, light/dark appearance and
+board size, and both remember your choices (the web in `localStorage`, the app
+in its settings plus Android Auto Backup). The web adds keys 1–6 to pick colors.
 
 ## Download for Android
 
@@ -30,8 +34,8 @@ npm test           # Node 18+, built-in test runner
 
 ## Android app
 
-**Color Flood**: a native Kotlin + Jetpack Compose version with the same rules,
-board sizes and move limits. The ☰ menu holds the settings:
+A native Kotlin + Jetpack Compose version with the same rules, board sizes and
+move limits. The ☰ menu holds the settings:
 
 - **Colors** – six color themes (Meadow, Ocean, Sunset, Pastel, Classic and a
   color-blind friendly Okabe–Ito set)
@@ -62,7 +66,8 @@ cd android
 
 - `web/` – the browser game
   - `public/engine.js` – pure rules (board generation, flood fill, greedy move limit, win/loss)
-  - `public/main.js` – UI: board, colour buttons, keys 1–6, retry
+  - `public/main.js` – UI: board, color buttons, keys 1–6, retry, settings menu
+  - `public/themes.js` – the six color themes (same ids and colors as the app's `ColorThemes.kt`)
   - `public/index.html`, `public/base.css`, `public/style.css` – page and styling (light and dark)
   - `test/` – engine tests
 - `android/` – the Android app

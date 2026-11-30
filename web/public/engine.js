@@ -1,7 +1,8 @@
 // Pure rules for the flood fill puzzle. The board is a flat array of colour
 // indices; the flood starts in the top-left corner. No DOM access here.
 
-export const PALETTE = ["#541E32", "#8E3557", "#88A33E", "#F27405", "#F7F2B2", "#203759"];
+/** Number of colours on a board. Which actual colours they are is up to the colour theme (themes.js). */
+export const COLOR_COUNT = 6;
 
 export const SIZES = {
   small: 10,
@@ -9,7 +10,7 @@ export const SIZES = {
   large: 18,
 };
 
-export function randomBoard(size, colours = PALETTE.length, rng = Math.random) {
+export function randomBoard(size, colours = COLOR_COUNT, rng = Math.random) {
   return Array.from({ length: size * size }, () => Math.floor(rng() * colours));
 }
 
@@ -56,7 +57,7 @@ export function isComplete(cells) {
  * (ties broken by lowest index). Its move count is always achievable, so it
  * works as a fair move limit.
  */
-export function greedyMoves(cells, size, colours = PALETTE.length) {
+export function greedyMoves(cells, size, colours = COLOR_COUNT) {
   let board = cells;
   let moves = 0;
   while (!isComplete(board)) {
@@ -81,7 +82,7 @@ export function greedyMoves(cells, size, colours = PALETTE.length) {
  * Game state helper. `play` ignores the current flood colour (it would waste
  * a move) and anything after the game has ended.
  */
-export function createGame(size, rng = Math.random, colours = PALETTE.length) {
+export function createGame(size, rng = Math.random, colours = COLOR_COUNT) {
   const cells = randomBoard(size, colours, rng);
   return {
     size,

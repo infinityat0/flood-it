@@ -3,54 +3,97 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Flood It</title>
-    <meta name="description" content="Flood the whole board with one colour before you run out of moves." />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='50' height='50' fill='%23F27405'/><rect x='50' width='50' height='50' fill='%2388A33E'/><rect y='50' width='50' height='50' fill='%238E3557'/><rect x='50' y='50' width='50' height='50' fill='%23203759'/></svg>" />
+    <title>Color Flood</title>
+    <meta name="description" content="Turn the whole board into one color before you run out of moves." />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#181a1d" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 54'><path fill='%236AA6DA' d='M0 0h54v18H36v18H18v18H0z'/><path fill='%23EF8A7B' d='M36 18h18v18H36z'/><path fill='%23F4C95D' d='M18 36h18v18H18z'/><path fill='%237CC6A4' d='M36 36h18v18H36z'/></svg>" />
     <link rel="stylesheet" href="base.css" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="main.js"></script>
   </head>
   <body>
+    <header class="topbar">
+      <button id="openMenu" type="button" class="icon-btn" aria-label="Open menu" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+      <h1>Color Flood</h1>
+      <span class="icon-btn-spacer" aria-hidden="true"></span>
+    </header>
+
     <main>
-      <header>
-        <h1>Flood It</h1>
-        <p class="tagline">Fill the board with one colour, starting from the top-left corner.</p>
-      </header>
-
-      <div class="controls">
-        <select id="size" aria-label="Board size">
-          <option value="small">Small · 10×10</option>
-          <option value="medium" selected>Medium · 14×14</option>
-          <option value="large">Large · 18×18</option>
-        </select>
-        <button id="new" type="button" class="btn primary">New board</button>
-      </div>
-
       <section class="stats" aria-label="Game status">
-        <div><span class="label">Moves</span><span id="moves" class="value">0</span></div>
-        <div><span class="label">Limit</span><span id="limit" class="value">0</span></div>
+        <div><span class="label">Moves</span><span id="moves" class="value">0 / 0</span></div>
         <div><span class="label">Filled</span><span id="filled" class="value">0%</span></div>
+        <div><span class="label">Board</span><span id="boardSize" class="value">14×14</span></div>
       </section>
 
-      <div id="board" class="board" role="img" aria-label="Colour board"></div>
+      <div id="board" class="board" role="img" aria-label="Color board"></div>
 
-      <div id="palette" class="palette" role="group" aria-label="Pick a colour"></div>
+      <div id="palette" class="palette" role="group" aria-label="Pick a color"></div>
 
       <p id="message" class="message" role="status" aria-live="polite"></p>
 
       <div class="controls">
-        <button id="retry" type="button" class="btn">Retry this board</button>
+        <button id="retry" type="button" class="btn">Retry board</button>
+        <button id="new" type="button" class="btn primary">New board</button>
       </div>
-
-      <details class="rules">
-        <summary>How to play</summary>
-        <ul>
-          <li>Your flood starts in the top-left square.</li>
-          <li>Pick a colour: the flood turns that colour and swallows every touching square of it.</li>
-          <li>Fill the entire board within the move limit to win. Every board can be won within its limit.</li>
-          <li>Keys 1–6 pick colours.</li>
-        </ul>
-      </details>
     </main>
+
+    <dialog id="menu" class="drawer" aria-labelledby="menuTitle">
+      <div class="drawer-body">
+        <div class="drawer-head">
+          <h2 id="menuTitle">Color Flood</h2>
+          <button type="button" class="icon-btn" data-close aria-label="Close menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <fieldset class="section">
+          <legend>Colors</legend>
+          <div id="themes" class="theme-list"></div>
+        </fieldset>
+
+        <fieldset class="section">
+          <legend>Appearance</legend>
+          <div class="segmented" id="appearance">
+            <label><input type="radio" name="appearance" value="system" /><span>System</span></label>
+            <label><input type="radio" name="appearance" value="light" /><span>Light</span></label>
+            <label><input type="radio" name="appearance" value="dark" /><span>Dark</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="section">
+          <legend>Board size</legend>
+          <div class="segmented" id="sizes">
+            <label><input type="radio" name="size" value="small" /><span>10×10</span></label>
+            <label><input type="radio" name="size" value="medium" /><span>14×14</span></label>
+            <label><input type="radio" name="size" value="large" /><span>18×18</span></label>
+          </div>
+          <p class="hint">Changing the size starts a new board.</p>
+        </fieldset>
+
+        <hr />
+        <button id="openRules" type="button" class="link-btn">How to play</button>
+      </div>
+    </dialog>
+
+    <dialog id="rules" class="sheet" aria-labelledby="rulesTitle">
+      <h2 id="rulesTitle">How to play</h2>
+      <p class="lead">Turn the whole board into a single color before you run out of moves.</p>
+      <ol>
+        <li>Your flood starts in the top-left corner.</li>
+        <li>Tap a color below the board. The flood changes to that color and swallows every touching square that matches it.</li>
+        <li>Each tap is one move. Fill the board within the move limit to win.</li>
+        <li>Every board can be won within its limit.</li>
+      </ol>
+      <p class="hint">Tip: go for the color that grabs the most squares, and push toward the far corner.</p>
+      <p class="hint keys-hint">Keyboard: keys 1–6 pick colors.</p>
+      <form method="dialog"><button class="btn primary" type="submit">Let's play</button></form>
+    </dialog>
   </body>
 </html>

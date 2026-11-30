@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  PALETTE,
+  COLOR_COUNT,
   createGame,
   flood,
   floodRegion,
@@ -14,8 +14,8 @@ import {
 
 test("random boards only use palette colours, including the first", () => {
   const seen = new Set(randomBoard(20));
-  assert.equal(seen.size, PALETTE.length, "all six colours appear");
-  for (const c of seen) assert.ok(c >= 0 && c < PALETTE.length);
+  assert.equal(seen.size, COLOR_COUNT, "all six colours appear");
+  for (const c of seen) assert.ok(c >= 0 && c < COLOR_COUNT);
 });
 
 test("flood region follows matching colours orthogonally only", () => {
@@ -48,7 +48,7 @@ test("playing the greedy line wins within the limit", () => {
     // Re-run greedy one step at a time.
     let best = null;
     let bestSize = -1;
-    for (let c = 0; c < PALETTE.length; c++) {
+    for (let c = 0; c < COLOR_COUNT; c++) {
       if (c === g.cells[0]) continue;
       const size = floodRegion(flood(g.cells, 10, c), 10).length;
       if (size > bestSize) [best, bestSize] = [c, size];
@@ -66,18 +66,18 @@ test("choosing the current colour does not cost a move", () => {
 
 test("running out of moves loses and locks the board", () => {
   let g = { ...createGame(10), limit: 1 };
-  const other = (g.cells[0] + 1) % PALETTE.length;
+  const other = (g.cells[0] + 1) % COLOR_COUNT;
   g = play(g, other);
   if (!isComplete(g.cells)) {
     assert.equal(g.status, "lost");
-    const after = play(g, (other + 1) % PALETTE.length);
+    const after = play(g, (other + 1) % COLOR_COUNT);
     assert.equal(after, g, "no moves after losing");
   }
 });
 
 test("restart returns to the same starting board", () => {
   const g = createGame(10);
-  const played = play(g, (g.cells[0] + 1) % PALETTE.length);
+  const played = play(g, (g.cells[0] + 1) % COLOR_COUNT);
   const r = restart(played);
   assert.deepEqual(r.cells, g.initial);
   assert.equal(r.moves, 0);
